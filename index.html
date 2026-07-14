@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>CSP · Installation Slot Handshake</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --brand:#D9008D; --brand-sec:#4A1535; --brand-tint:#FFE5F6; --brand-sel:#FFCCED;
+    --text:#161021; --text-2:#5C5570; --hint:#A7A1B2; --inv:#FFFFFF;
+    --bg:#FAF9FC; --surface:#FFFFFF; --stroke:#E8E4F0; --stroke-2:#D7D3E0;
+    --pos:#008043; --neg:#D92130; --pend:#FF7F00; --info:#6D17CE;
+    --bg-info:#F1E5FF; --bg-warn:#FFF2BF; --bg-pos:#E1FAED; --bg-neg:#FFE5E7; --on-warn:#372902;
+    --r-card:12px; --r-cta:16px; --r-chip:8px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{
+    font-family:'Noto Sans Devanagari',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    background:#2b2130;color:var(--text);
+    min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px;
+  }
+  .phone{
+    width:100%;max-width:400px;height:min(860px,94dvh);background:var(--bg);
+    border-radius:34px;overflow:hidden;position:relative;display:flex;flex-direction:column;
+    box-shadow:0 24px 60px rgba(0,0,0,.5);border:1px solid #000;
+  }
+  /* header */
+  .hdr{background:var(--brand-sec);color:var(--inv);display:flex;align-items:center;gap:12px;
+    padding:14px 16px;flex:0 0 auto;z-index:5}
+  .hdr .back{width:24px;height:24px;cursor:pointer;flex:0 0 auto}
+  .hdr h1{font-size:17px;font-weight:600}
+  /* scroll body */
+  .body{flex:1 1 auto;overflow-y:auto;overflow-x:hidden}
+  .pad{padding:0 16px}
+  .screen{display:none;flex-direction:column;min-height:100%}
+  .screen.active{display:flex}
+  /* banner */
+  .banner{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;background:var(--bg-info)}
+  .banner .ic{width:36px;height:36px;border-radius:50%;background:var(--info);color:#fff;
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .banner .ic svg{width:18px;height:18px}
+  .banner b{font-size:16px;font-weight:700;display:block;line-height:1.35}
+  .banner span{font-size:14px;color:var(--text-2)}
+  /* sections */
+  .sec{padding:14px 0;border-bottom:1px solid var(--stroke-2)}
+  .sec:last-of-type{border-bottom:0}
+  .sec-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .sec-h svg{width:20px;height:20px;color:var(--text-2)}
+  .sec-h .t{font-size:16px;font-weight:700}
+  .sec-body{padding-left:28px}
+  .row{display:flex;align-items:center}
+  .grow{flex:1 1 auto}
+  .muted{color:var(--text-2)}
+  .hintc{color:var(--hint)}
+  .b14{font-size:14px}.b16{font-size:16px}.lbl{font-size:12px;font-weight:600;color:var(--text-2)}
+  .tl{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:13px}
+  .tl .time{font-size:11px;color:var(--text-2);flex:0 0 auto}
+  .locrow{display:flex;align-items:center;gap:8px;border:1px solid var(--stroke);
+    border-radius:var(--r-card);padding:12px;margin-top:10px;color:var(--brand);font-size:14px;cursor:pointer}
+  .locrow svg{width:18px;height:18px}
+  .locrow .grow{color:var(--brand)}
+  /* chosen day card */
+  .daylabel{font-size:12px;font-weight:600;color:var(--text-2);margin:16px 0 8px}
+  .slotcard{display:flex;align-items:center;gap:12px;border:1px solid var(--stroke);
+    border-radius:var(--r-card);background:var(--surface);padding:12px}
+  .slotcard svg{width:24px;height:24px;color:var(--brand);flex:0 0 auto}
+  .slotcard .d{font-size:16px;font-weight:700}
+  .slotcard .h{font-size:13px;color:var(--text-2)}
+  .slotcard.pos svg{color:var(--pos)} .slotcard.pend svg{color:var(--pend)}
+  .tag{margin-left:auto;font-size:12px;font-weight:600;background:var(--bg-warn);color:var(--pend);
+    padding:3px 9px;border-radius:var(--r-chip)}
+  .q{font-size:20px;font-weight:700;margin-top:16px}
+  /* kaun karega row */
+  .kk .choose{color:var(--brand);font-size:14px;font-weight:700;cursor:pointer;padding:4px 8px;
+    border-radius:var(--r-chip);transition:background .18s}
+  .kk .change{color:var(--brand);font-size:13px;cursor:pointer;padding-left:8px}
+  .kk .name{font-size:14px}
+  @keyframes flash{0%,100%{background:transparent}30%{background:var(--brand-tint)}}
+  .flash{animation:flash .5s ease 3}
+  /* CTA bar */
+  .cta{flex:0 0 auto;border-top:1px solid var(--stroke);padding:12px 16px 22px;
+    display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+  .btn{width:100%;height:52px;border-radius:var(--r-cta);font-family:inherit;font-size:16px;
+    font-weight:600;cursor:pointer;border:none;display:flex;align-items:center;justify-content:center}
+  .btn.pri{background:var(--brand);color:#fff}
+  .btn.sec{background:transparent;color:var(--brand);border:2px solid var(--brand)}
+  .cta .note{text-align:center;font-size:13px;color:var(--text-2)}
+  /* centered state screens */
+  .center{align-items:center;text-align:center;padding:34px 24px 0}
+  .badge{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+  .badge svg{width:32px;height:32px}
+  .badge.pos{background:var(--bg-pos);color:var(--pos)}
+  .badge.pend{background:var(--bg-warn);color:var(--pend)}
+  .badge.neg{background:var(--bg-neg);color:var(--neg)}
+  .center h2{font-size:22px;font-weight:700}
+  .center .sub{font-size:14px;color:var(--text-2);margin-top:4px}
+  .center .slotcard{margin-top:22px;width:100%;text-align:left}
+  /* propose */
+  .ctx{display:flex;gap:8px;align-items:flex-start;background:var(--bg-warn);color:var(--on-warn);
+    border-radius:var(--r-card);padding:12px;margin:12px 0}
+  .ctx svg{width:18px;height:18px;flex:0 0 auto;margin-top:1px}
+  .ctx span{font-size:14px}
+  .pick-lbl{font-size:12px;font-weight:600;color:var(--text-2);margin:14px 0 8px}
+  .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+  .day{flex:0 0 auto;width:62px;text-align:center;border:1px solid var(--stroke);
+    border-radius:var(--r-card);padding:9px 0;cursor:pointer}
+  .day .wd{font-size:11px;color:var(--text-2)} .day .dt{font-size:17px;font-weight:700;margin:2px 0}
+  .day .st{font-size:10px;color:var(--neg);min-height:13px}
+  .day.sel{border:2px solid var(--brand)} .day.sel .wd,.day.sel .dt{color:var(--brand)}
+  .day.busy{opacity:.55;cursor:not-allowed}
+  .times{display:flex;flex-direction:column;gap:8px}
+  .tw{display:flex;align-items:center;gap:12px;border:1px solid var(--stroke);
+    border-radius:var(--r-card);background:var(--surface);padding:12px;cursor:pointer}
+  .tw svg{width:20px;height:20px;color:var(--text-2)}
+  .tw.sel{border:2px solid var(--brand)} .tw.sel svg{color:var(--brand)}
+  .tw .nm{font-size:14px;font-weight:600} .tw .rg{font-size:13px;color:var(--text-2)}
+  .dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--stroke-2);margin-left:auto;flex:0 0 auto}
+  .tw.sel .dot,.pm.sel .dot{border:6px solid var(--brand)}
+  /* sheet */
+  .scrim{position:absolute;inset:0;background:rgba(22,16,33,.45);opacity:0;pointer-events:none;
+    transition:opacity .22s;z-index:20}
+  .scrim.on{opacity:1;pointer-events:auto}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);
+    border-radius:24px 24px 0 0;padding:8px 16px 26px;transform:translateY(100%);
+    transition:transform .26s cubic-bezier(.2,.8,.2,1);z-index:21}
+  .sheet.on{transform:translateY(0)}
+  .handle{width:36px;height:4px;background:var(--stroke-2);border-radius:2px;margin:6px auto 14px}
+  .sheet h3{font-size:20px;font-weight:700;margin-bottom:12px}
+  .pm{display:flex;align-items:center;gap:12px;border:1px solid var(--stroke);border-radius:var(--r-card);
+    padding:12px;margin-bottom:8px;cursor:pointer}
+  .pm.sel{border:2px solid var(--brand)}
+  .pm .nm{font-size:14px;font-weight:600} .pm .sb{font-size:13px;color:var(--text-2)}
+  .menu{display:flex;align-items:center;gap:12px;border:1px solid var(--stroke);border-radius:var(--r-card);
+    padding:12px;margin-bottom:8px;cursor:pointer}
+  .menu .nm{font-size:14px;font-weight:600} .menu .sb{font-size:13px;color:var(--text-2)}
+  .menu svg{width:20px;height:20px;flex:0 0 auto}
+  /* nav dots */
+  .flowtag{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:6;
+    font-size:11px;color:rgba(255,255,255,.75);background:rgba(0,0,0,.22);padding:3px 10px;border-radius:20px}
+  .reset{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:50;
+    background:#fff;color:#2b2130;border:none;border-radius:20px;padding:8px 16px;font-size:13px;
+    font-weight:600;font-family:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="hdr">
+    <svg class="back" viewBox="0 0 24 24" fill="none" onclick="onBack()"><path d="M15 18l-6-6 6-6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1 id="title">इंस्टॉलेशन अनुरोध</h1>
+  </div>
+
+  <!-- ============ REQUEST ============ -->
+  <div class="body screen active" id="s-request">
+    <div class="banner">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="17" rx="2" stroke="currentColor" stroke-width="2"/><path d="M3 9h18M8 2v4M16 2v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M9 15l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><b>ग्राहक ने इंस्टॉलेशन का दिन चुना है</b><span>उनके चुने दिन पर आपका जवाब चाहिए</span></div>
+    </div>
+    <div class="pad">
+      <div class="sec">
+        <div class="sec-h"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12l4-4 4 4 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="t">अपडेट</span></div>
+        <div class="sec-body">
+          <div class="tl"><span class="muted">ग्राहक ने दिन चुना</span><span class="time">अभी</span></div>
+          <div class="tl"><span class="muted">टास्क मिला</span><span class="time">8 जुलाई</span></div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="sec-h"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 11v5M12 8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="t">ज़रूरी जानकारी</span></div>
+        <div class="sec-body b14">#WM-48213 · INSTALL</div>
+      </div>
+      <div class="sec">
+        <div class="sec-h"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21s7-5.686 7-11a7 7 0 10-14 0c0 5.314 7 11 7 11z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="2"/></svg><span class="t">कहाँ जाना है?</span></div>
+        <div class="sec-body">
+          <div class="b16 muted">House 45, Sector 8, धर्मपुर</div>
+          <div class="locrow"><svg viewBox="0 0 24 24" fill="none"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="2"/></svg><span class="grow">लोकेशन</span><svg viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="sec-h"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4h4l2 5-3 2a12 12 0 006 6l2-3 5 2v4a2 2 0 01-2 2A18 18 0 013 6a2 2 0 012-2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="t">संपर्क कैसे करें?</span></div>
+        <div class="sec-body b14 hintc">स्लॉट कन्फ़र्म के बाद उपलब्ध होगा</div>
+      </div>
+      <div class="sec kk">
+        <div class="sec-h"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="2"/><path d="M5 20a7 7 0 0114 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="t">कौन करेगा?</span></div>
+        <div class="sec-body"><div class="row" id="kk-req"></div></div>
+      </div>
+
+      <div class="daylabel">ग्राहक का चुना दिन</div>
+      <div class="slotcard">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="17" rx="2" stroke="currentColor" stroke-width="2"/><path d="M3 9h18M8 2v4M16 2v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <div><div class="d">कल · मंगल, 14 जुलाई</div><div class="h">दोपहर 12 – 4 बजे</div></div>
+      </div>
+      <div class="q">क्या आप इस दिन आ सकते हैं?</div>
+      <div style="height:16px"></div>
+    </div>
+    <div class="cta">
+      <button class="btn pri" onclick="accept()">हाँ, स्वीकार करें</button>
+      <button class="btn sec" onclick="openSheet('no')">नहीं</button>
+    </div>
+  </div>
+
+  <!-- ============ PROPOSE ============ -->
+  <div class="body screen" id="s-propose">
+    <div class="pad">
+      <div class="ctx"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 11v5M12 8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>ग्राहक ने मंगल 14 माँगा था। आप कब आ सकते हैं, वो दिन चुनें।</span></div>
+      <div class="pick-lbl">दिन चुनें</div>
+      <div class="days" id="days"></div>
+      <div class="pick-lbl">समय चुनें</div>
+      <div class="times" id="times"></div>
+      <div class="sec kk" style="border-bottom:0;margin-top:6px">
+        <div class="sec-h"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="2"/><path d="M5 20a7 7 0 0114 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="t">कौन करेगा?</span></div>
+        <div class="sec-body"><div class="row" id="kk-prop"></div></div>
+      </div>
+      <div style="height:8px"></div>
+    </div>
+    <div class="cta">
+      <button class="btn pri" onclick="send()">ग्राहक को भेजें</button>
+    </div>
+  </div>
+
+  <!-- ============ CONFIRMED ============ -->
+  <div class="body screen" id="s-confirmed">
+    <div class="pad screen-center center" style="display:flex">
+      <div class="badge pos"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4 10-10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h2>इंस्टॉलेशन तय हो गया</h2>
+      <div class="sub">रामू यादव · WM-48213</div>
+      <div class="slotcard pos">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="17" rx="2" stroke="currentColor" stroke-width="2"/><path d="M3 9h18M8 2v4M16 2v4M9 15l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><div class="d">कल · मंगल, 14 जुलाई</div><div class="h">दोपहर 12 – 4 बजे</div></div>
+      </div>
+    </div>
+    <div class="grow"></div>
+    <div class="cta">
+      <button class="btn pri" onclick="reset()">रास्ता देखें</button>
+      <div class="note">उसी दिन आकर इंस्टॉलेशन शुरू करें</div>
+    </div>
+  </div>
+
+  <!-- ============ WAITING ============ -->
+  <div class="body screen" id="s-waiting">
+    <div class="pad center" style="display:flex">
+      <div class="badge pend"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h2 style="font-size:20px">आपका दिन ग्राहक को भेजा गया</h2>
+      <div class="sub">ग्राहक की पुष्टि के बाद इंस्टॉलेशन तय होगा</div>
+      <div class="slotcard pend">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><div class="d" id="wait-day">बुध · 15 जुलाई</div><div class="h" id="wait-time">सुबह 8 – 12 · आपका सुझाव</div></div>
+        <span class="tag">इंतज़ार</span>
+      </div>
+    </div>
+    <div class="grow"></div>
+    <div class="cta">
+      <button class="btn sec" onclick="go('propose')">दिन बदलें</button>
+    </div>
+  </div>
+
+  <!-- ============ DECLINED ============ -->
+  <div class="body screen" id="s-declined">
+    <div class="pad center" style="display:flex">
+      <div class="badge neg"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <h2 style="font-size:20px">आप यह इंस्टॉलेशन नहीं ले रहे</h2>
+      <div class="sub">यह काम वापस ऑफिस को भेज दिया गया है</div>
+    </div>
+    <div class="grow"></div>
+    <div class="cta">
+      <button class="btn pri" onclick="reset()">ठीक है</button>
+    </div>
+  </div>
+
+  <div class="flowtag" id="flowtag">प्रोटोटाइप</div>
+
+  <!-- sheets -->
+  <div class="scrim" id="scrim" onclick="closeSheets()"></div>
+
+  <div class="sheet" id="sheet-team">
+    <div class="handle"></div>
+    <h3>कौन करेगा?</h3>
+    <div id="team-list"></div>
+  </div>
+
+  <div class="sheet" id="sheet-no">
+    <div class="handle"></div>
+    <h3>इस दिन नहीं आ सकते?</h3>
+    <div class="menu" onclick="chooseNo('propose')">
+      <div class="grow"><div class="nm">दूसरा दिन चुनें</div><div class="sb">आप किसी और दिन आकर लगा सकते हैं</div></div>
+      <svg viewBox="0 0 24 24" fill="none" style="color:var(--text)"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="menu" onclick="chooseNo('declined')">
+      <div class="grow"><div class="nm" style="color:var(--neg)">नहीं लगा सकता</div><div class="sb">यह इंस्टॉलेशन आप नहीं ले पाएँगे</div></div>
+      <svg viewBox="0 0 24 24" fill="none" style="color:var(--neg)"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+  </div>
+</div>
+<button class="reset" onclick="reset()">↺ फिर से</button>
+
+<script>
+const TITLES={request:'इंस्टॉलेशन अनुरोध',propose:'दूसरा दिन दें',confirmed:'इंस्टॉलेशन',waiting:'इंस्टॉलेशन',declined:'इंस्टॉलेशन'};
+const FLOW={request:'① अनुरोध',propose:'③ दूसरा दिन',confirmed:'② तय हो गया',waiting:'④ इंतज़ार',declined:'⑤ मना किया'};
+const DAYS=[{wd:'मंगल',dt:'14',busy:true,st:'व्यस्त'},{wd:'बुध',dt:'15',busy:false},{wd:'गुरु',dt:'16',busy:false},{wd:'शुक्र',dt:'17',busy:false}];
+const TIMES=[{nm:'सुबह',rg:'8 – 12'},{nm:'दोपहर',rg:'12 – 4'},{nm:'शाम',rg:'4 – 8'}];
+const TEAM=[{n:'मैं खुद करूँगा',s:'आप'},{n:'अमित शर्मा',s:'टीम मेम्बर'},{n:'राकेश कुमार',s:'टीम मेम्बर'}];
+const sun='<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+let state={screen:'request',executor:null,day:1,time:0};
+
+function kkHTML(){
+  if(state.executor) return `<span class="name grow">${state.executor}</span><span class="change" onclick="openSheet('team')">बदलें</span>`;
+  return `<span class="grow hintc b14">अभी तक अपने टीम मेम्बर नहीं चुना</span><span class="choose" onclick="openSheet('team')">टीम मेम्बर चुनें</span>`;
+}
+function renderKK(){document.getElementById('kk-req').innerHTML=kkHTML();document.getElementById('kk-prop').innerHTML=kkHTML();}
+function renderTeam(){
+  document.getElementById('team-list').innerHTML=TEAM.map((m,i)=>
+    `<div class="pm ${state.executor===m.n?'sel':''}" onclick="pickTeam(${i})"><div class="grow"><div class="nm">${m.n}</div><div class="sb">${m.s}</div></div><div class="dot"></div></div>`).join('');
+}
+function renderDays(){
+  document.getElementById('days').innerHTML=DAYS.map((d,i)=>
+    `<div class="day ${d.busy?'busy':''} ${state.day===i?'sel':''}" onclick="${d.busy?'':`pickDay(${i})`}"><div class="wd">${d.wd}</div><div class="dt">${d.dt}</div><div class="st">${d.st||''}</div></div>`).join('');
+}
+function renderTimes(){
+  document.getElementById('times').innerHTML=TIMES.map((t,i)=>
+    `<div class="tw ${state.time===i?'sel':''}" onclick="pickTime(${i})">${sun}<div><div class="nm">${t.nm}</div><div class="rg">${t.rg}</div></div><div class="dot"></div></div>`).join('');
+}
+function pickTeam(i){state.executor=TEAM[i].n;renderKK();renderTeam();setTimeout(()=>closeSheets(),140);}
+function pickDay(i){state.day=i;renderDays();}
+function pickTime(i){state.time=i;renderTimes();}
+
+function go(s){
+  state.screen=s;
+  document.querySelectorAll('.screen').forEach(e=>e.classList.remove('active'));
+  document.getElementById('s-'+s).classList.add('active');
+  document.getElementById('title').textContent=TITLES[s];
+  document.getElementById('flowtag').textContent=FLOW[s];
+  document.querySelector('.body.screen.active').scrollTop=0;
+}
+function openSheet(id){document.getElementById('scrim').classList.add('on');document.getElementById('sheet-'+id).classList.add('on');}
+function closeSheets(){document.getElementById('scrim').classList.remove('on');document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'));}
+
+function accept(){
+  if(!state.executor){flashPicker();return;}
+  go('confirmed');
+}
+function send(){
+  if(!state.executor){flashPicker();return;}
+  document.getElementById('wait-day').textContent=`${DAYS[state.day].wd==='बुध'?'बुध':DAYS[state.day].wd} · ${DAYS[state.day].dt} जुलाई`;
+  document.getElementById('wait-time').textContent=`${TIMES[state.time].nm} ${TIMES[state.time].rg} · आपका सुझाव`;
+  go('waiting');
+}
+function flashPicker(){
+  const body=document.querySelector('.body.screen.active');
+  const link=body.querySelector('.kk .choose');
+  if(link){link.scrollIntoView({behavior:'smooth',block:'center'});link.classList.remove('flash');void link.offsetWidth;link.classList.add('flash');}
+}
+function chooseNo(s){closeSheets();setTimeout(()=>go(s),160);}
+function onBack(){ if(state.screen==='propose')go('request'); else reset(); }
+function reset(){state={screen:'request',executor:null,day:1,time:0};renderKK();renderDays();renderTimes();renderTeam();closeSheets();go('request');}
+
+renderKK();renderDays();renderTimes();renderTeam();
+</script>
+</body>
+</html>
